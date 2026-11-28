@@ -1,0 +1,5 @@
+date: 2026-11-22T07:40:19+03:00
+go version go1.24.3 windows/amd64
+Intel(R) Core(TM) i5-10400F CPU @ 2.90GHz
+Майкрософт Windows 10 Домашняя 10.0.19045
+GUID схемы питания: 381b4222-f694-41f0-9685-ff5bb260df2e  (Сбалансированная)

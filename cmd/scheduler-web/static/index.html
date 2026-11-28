@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scheduler-study — живая панель</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>scheduler-study</h1>
+  <p class="subtitle">Живое наблюдение за планировщиком Go: задайте нагрузку и смотрите на поведение в реальном времени.</p>
+  <div id="sysinfo" class="sysinfo">загрузка сведений о системе…</div>
+</header>
+
+<main>
+  <section class="panel form-panel">
+    <h2>Параметры запуска</h2>
+    <form id="run-form">
+      <label>
+        Тип нагрузки
+        <select name="workload" id="workload">
+          <option value="cpu">cpu — только вычисления</option>
+          <option value="io">io — только блокировка (Sleep)</option>
+          <option value="mixed">mixed — смесь cpu и io</option>
+          <option value="uneven">uneven — неравномерная нагрузка</option>
+        </select>
+      </label>
+
+      <label>
+        Число задач (workers)
+        <input type="number" name="workers" id="workers" value="200" min="1" max="200000" step="1">
+      </label>
+
+      <label class="grp-cpu">
+        Объём вычислений на задачу, млн итераций
+        <input type="number" name="workSizeM" id="workSizeM" value="20" min="0" step="1">
+      </label>
+
+      <label class="grp-io">
+        Длительность блокировки на задачу, мс
+        <input type="number" name="sleepMs" id="sleepMs" value="50" min="0" max="5000" step="10">
+      </label>
+
+      <label class="grp-mixed">
+        Доля CPU-задач (0..1)
+        <input type="number" name="mixedRatio" id="mixedRatio" value="0.5" min="0" max="1" step="0.05">
+      </label>
+
+      <label class="grp-uneven">
+        Доля «тяжёлых» задач (0..1)
+        <input type="number" name="unevenHeavyFrac" id="unevenHeavyFrac" value="0.1" min="0" max="1" step="0.05">
+      </label>
+      <label class="grp-uneven">
+        Во сколько раз тяжелее
+        <input type="number" name="unevenHeavyMult" id="unevenHeavyMult" value="20" min="1" step="1">
+      </label>
+
+      <label>
+        GOMAXPROCS (0 = не менять; действует на весь сервер)
+        <input type="number" name="gomaxprocs" id="gomaxprocs" value="0" min="0" step="1">
+      </label>
+
+      <label>
+        Режим
+        <select name="mode" id="mode">
+          <option value="batch">пакетный — выполнить все задачи один раз</option>
+          <option value="sustained">устойчивый — крутить задачи N миллисекунд</option>
+        </select>
+      </label>
+
+      <label class="grp-sustained">
+        Длительность устойчивого режима, мс
+        <input type="number" name="durationMs" id="durationMs" value="3000" min="0" max="60000" step="500">
+      </label>
+
+      <button type="submit" id="run-btn">Запустить</button>
+      <p id="form-error" class="error"></p>
+    </form>
+  </section>
+
+  <section class="panel chart-panel">
+    <h2>Число живых горутин во времени</h2>
+    <p class="hint">Это только общий счётчик — сколько горутин существует. Ниже — что они делают и на каком P выполняются.</p>
+    <canvas id="chart" width="900" height="420"></canvas>
+    <div id="live-status" class="live-status"></div>
+    <div id="summary" class="summary"></div>
+  </section>
+
+  <section class="panel states-panel">
+    <h2>Состояния горутин сейчас (runtime.Stack)</h2>
+    <p class="hint">Снимок каждые ~300 мс: сколько горутин в каждом состоянии планировщика — running, runnable, ожидание на канале, syscall и т.д.</p>
+    <div id="states-bars" class="states-bars"></div>
+  </section>
+
+  <section class="panel gantt-panel">
+    <h2>Кто на каком P выполнялся (по завершении запуска)</h2>
+    <p class="hint">Реконструировано из <code>runtime/trace</code>: каждая полоса — процессор P, каждый цветной отрезок — интервал, когда конкретная горутина выполнялась на этом P. Доступно только для небольших/коротких запусков (≤ 2000 задач, ≤ 5 с) — иначе диаграмма была бы нечитаемой.</p>
+    <canvas id="gantt" width="1100" height="360"></canvas>
+    <div id="gantt-status" class="live-status"></div>
+  </section>
+</main>
+
+<footer>
+  Живая обвязка над стендом курсовой работы «Исследование планировщика Go»; данные для самого исследования — в <code>results/</code> и <code>charts/</code>, собранные <code>scripts/run_experiments.sh</code>.
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
